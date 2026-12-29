@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#059669">
+  <title>Talk-to-Market Ecosystem — Offline Grocery &amp; QR Checkout Suite</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Talk-to-Market Ecosystem</h1>
+          <p>Internet-Independent Grocery Suite &amp; Offline QR Checkout</p>
+        </div>
+      </div>
+      <div class="status-group">
+        <span id="offlinePill" class="status-pill">
+          <span class="dot"></span>
+          <span id="offlineText">100% Local DB Active</span>
+        </span>
+        <button id="toggleAirplaneBtn" class="btn btn-sm" type="button">Simulate Offline Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-wrap" aria-label="Primary modules">
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-tab="customer" type="button">Customer Shop <span id="navCartCount" class="badge">0</span></button>
+      <button class="nav-tab" data-tab="verify" type="button">Shopkeeper QR Verify <span id="navOrderCount" class="badge">0</span></button>
+      <button class="nav-tab" data-tab="inventory" type="button">Store Inventory (MunshiG)</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section id="tab-customer" class="tab-panel active">
+      <div class="grid-shop">
+        <div>
+          <div class="voice-box">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <div class="card-title">Voice &amp; Smart Command Entry</div>
+              <span id="voiceStatus" class="card-sub">Tap mic or type e.g. "add 2 rice and 1 milk"</span>
+            </div>
+            <div class="input-row">
+              <button id="micBtn" class="mic-btn" type="button" title="Start voice input" aria-label="Start voice input">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>
+              </button>
+              <input id="voiceCommandInput" class="input" type="text" placeholder="Say or type: Add 2 Basmati Rice, 3 Milk..." />
+              <button id="runVoiceCmdBtn" class="btn btn-primary" type="button">Add</button>
+            </div>
+            <div class="chip-row">
+              <span style="font-size:0.74rem;color:var(--text-muted);align-self:center;">Try:</span>
+              <button class="chip voice-preset" data-cmd="add 2 basmati rice" type="button">"Add 2 Basmati Rice"</button>
+              <button class="chip voice-preset" data-cmd="add 3 milk and 1 atta" type="button">"Add 3 Milk &amp; 1 Atta"</button>
+              <button class="chip voice-preset" data-cmd="add 2 maggi" type="button">"Add 2 Maggi"</button>
+              <button class="chip voice-preset" data-cmd="add 1 organic honey" type="button">"Add 1 Organic Honey" (Auto-Cat)</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Barcode Lookup &amp; Offline Catalog</div>
+              <button id="openScannerBtn" class="btn btn-sm btn-accent" type="button">Scan Barcode</button>
+            </div>
+            <div class="input-row" style="margin-bottom: 12px;">
+              <input id="catalogSearch" class="input" type="text" placeholder="Search item name or type barcode (e.g. 8901001)..." />
+              <button id="barcodeAddBtn" class="btn" type="button">Lookup</button>
+            </div>
+            <div id="categoryFilters" class="chip-row" style="margin-top:0; margin-bottom:12px;"></div>
+            <div id="productGrid" class="product-grid"></div>
+          </div>
+        </div>
+
+        <aside class="card" style="position: sticky; top: 76px;">
+          <div class="card-header">
+            <div class="card-title">Smart Cart &amp; QR Checkout</div>
+            <button id="clearCartBtn" class="btn btn-sm btn-danger" type="button">Clear</button>
+          </div>
+          <div id="cartList" class="cart-list"></div>
+          <div class="cart-summary">
+            <div class="sum-row"><span>Items</span><span id="sumItems">0</span></div>
+            <div class="sum-row"><span>Subtotal</span><span id="sumSubtotal">₹0</span></div>
+            <div class="sum-row"><span>Essential Grocery GST</span><span>₹0</span></div>
+            <div class="sum-row total"><span>Total Payable</span><span id="sumTotal">₹0</span></div>
+          </div>
+          <button id="generateQrBtn" class="btn btn-primary btn-block" type="button">Generate Offline Checkout QR</button>
+
+          <div id="qrOutputBox" class="qr-box hidden">
+            <div style="font-weight:700; font-size:0.9rem; color:var(--primary-hover);">Offline Signed Checkout QR</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">Show this to shopkeeper for internet-free verification</div>
+            <canvas id="qrCanvas" class="qr-canvas" width="220" height="220"></canvas>
+            <div id="qrBillMeta" style="font-size:0.78rem; font-weight:600;"></div>
+            <div id="qrHashBadge" class="hash-code"></div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <button id="copyQrPayloadBtn" class="btn btn-sm" style="flex:1;" type="button">Copy Payload</button>
+              <button id="sendToShopkeeperBtn" class="btn btn-sm btn-accent" style="flex:1;" type="button">Verify Now</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="tab-verify" class="tab-panel">
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Verified Revenue</div><div id="kpiRevenue" class="kpi-value">₹0</div></div>
+        <div class="kpi-card"><div class="kpi-label">Verified Bills</div><div id="kpiBills" class="kpi-value">0</div></div>
+        <div class="kpi-card"><div class="kpi-label">Units Sold</div><div id="kpiUnits" class="kpi-value">0</div></div>
+        <div class="kpi-card"><div class="kpi-label">Low Stock SKUs</div><div id="kpiLowStock" class="kpi-value">0</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Offline QR Checkout Verifier</div>
+            <span class="card-sub">HMAC-style local signature &amp; anti-replay check</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <button id="loadLatestQrBtn" class="btn btn-sm btn-primary" type="button">Load Latest Customer QR</button>
+            <button id="loadTamperedQrBtn" class="btn btn-sm btn-danger" type="button">Test Tampered QR</button>
+          </div>
+          <label for="verifyPayloadInput" style="display:block; font-size:0.78rem; font-weight:600; color:var(--text-muted); margin-bottom:4px;">Scanned QR JSON Payload</label>
+          <textarea id="verifyPayloadInput" class="textarea" placeholder='Paste QR JSON payload or click "Load Latest Customer QR"...'></textarea>
+          <button id="verifyQrBtn" class="btn btn-accent btn-block" style="margin-top:10px;" type="button">Verify Offline Signature</button>
+          <div id="verifyResultArea" style="margin-top:14px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Verified Offline Orders Ledger</div>
+            <span class="card-sub">Stored in local browser DB</span>
+          </div>
+          <div id="ordersLedgerWrap" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-inventory" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Add Product to Offline Inventory</div>
+            <span class="card-sub">Auto-categorizes from product name</span>
+          </div>
+          <form id="addProductForm">
+            <div class="form-grid">
+              <div class="field">
+                <label for="newProdName">Product Name</label>
+                <input id="newProdName" class="input" type="text" placeholder="e.g. Amul Butter 500g" required />
+              </div>
+              <div class="field">
+                <label for="newProdCat">Category (Auto-Detected)</label>
+                <select id="newProdCat" class="select">
+                  <option value="Grains &amp; Pulses">Grains &amp; Pulses</option>
+                  <option value="Dairy &amp; Eggs">Dairy &amp; Eggs</option>
+                  <option value="Oil &amp; Spices">Oil &amp; Spices</option>
+                  <option value="Snacks &amp; Beverages">Snacks &amp; Beverages</option>
+                  <option value="Produce &amp; Fresh">Produce &amp; Fresh</option>
+                  <option value="Household">Household</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="newProdPrice">Price (₹)</label>
+                <input id="newProdPrice" class="input" type="number" min="1" step="1" placeholder="120" required />
+              </div>
+              <div class="field">
+                <label for="newProdStock">Initial Stock</label>
+                <input id="newProdStock" class="input" type="number" min="1" step="1" value="20" required />
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label for="newProdBarcode">Barcode (Leave blank to auto-generate)</label>
+              <input id="newProdBarcode" class="input" type="text" placeholder="8901015" />
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Save to Local Inventory</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Offline Database Backup &amp; Sync</div>
+            <span class="card-sub">Export/Import JSON without internet</span>
+          </div>
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px;">
+            All inventory, cart items, and verified QR receipts persist locally. Export a JSON snapshot to transfer between devices or reset demo data before your review.
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="exportDbBtn" class="btn btn-accent" type="button">Export JSON Backup</button>
+            <label class="btn" style="cursor:pointer;">Import JSON<input id="importDbInput" type="file" accept="application/json" style="display:none;" /></label>
+            <button id="resetDbBtn" class="btn btn-danger" type="button">Reset Demo Data</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Current Store Inventory</div>
+          <input id="invSearch" class="input" type="text" placeholder="Filter inventory..." style="max-width:260px;" />
+        </div>
+        <div id="inventoryTableWrap" class="table-wrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="scannerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="scannerTitle">
+    <div class="modal">
+      <div class="card-header">
+        <div id="scannerTitle" class="card-title">Offline Barcode Scanner</div>
+        <button id="closeScannerBtn" class="btn btn-sm" type="button">Close</button>
+      </div>
+      <div style="background:#0f172a; color:#cbd5e1; border-radius:10px; padding:14px; text-align:center; margin-bottom:12px;">
+        <video id="cameraVideo" autoplay playsinline style="width:100%; max-height:180px; border-radius:8px; display:none; object-fit:cover;"></video>
+        <div id="cameraFallbackMsg" style="font-size:0.82rem; padding:18px 8px;">Camera preview ready. Tap a sample barcode below to simulate an offline scan.</div>
+      </div>
+      <div style="font-size:0.78rem; font-weight:600; color:var(--text-muted); margin-bottom:8px;">Quick Simulated Barcode Scans:</div>
+      <div id="sampleBarcodes" class="chip-row" style="margin-top:0;"></div>
+    </div>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+  <!-- Modular Offline Scripts (Zero External CDN Dependencies) -->
+  <script src="./js/db.js"></script>
+  <script src="./js/voiceParser.js"></script>
+  <script src="./js/qrEngine.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
